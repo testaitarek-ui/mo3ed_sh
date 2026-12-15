@@ -388,7 +388,7 @@
 
     window.onload = () => loadPortalSettings(false);
 
-    async function loadPortalSettings(forceReload) {
+   async function loadPortalSettings(forceReload, attempt = 1) {
       document.getElementById('loadingState').classList.remove('hidden');
       try {
         const res = await fetch(`${API_URL}?action=publicSettings&t=${Date.now()}`);
@@ -400,11 +400,15 @@
         document.getElementById('loadingState').classList.add('hidden');
         switchMainTab(activeMainTab);
       } catch (err) {
+        if (attempt < 3) {
+          setTimeout(() => loadPortalSettings(forceReload, attempt + 1), 1500);
+          return;
+        }
         document.getElementById('loadingState').innerHTML = `
           <div class="state-card">
             <div class="state-icon">📡</div>
-            <h2>تعذر الاتصال بالإنترنت</h2>
-            <p>تأكد من اتصالك بالإنترنت ثم اضغط على إعادة المحاولة.</p>
+            <h2>الضغط مرتفع أو تعذر الاتصال</h2>
+            <p>يرجى الضغط على إعادة المحاولة بعد لحظات.</p>
             <button class="btn btn-navy" onclick="location.reload()">🔄 إعادة المحاولة</button>
           </div>`;
       }
