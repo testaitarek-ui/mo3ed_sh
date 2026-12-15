@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#0D2D62">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="بوابة المعيدين">
+  <link rel="apple-touch-icon" href="https://hicit.sha.edu.eg/assets/img/logo.png">
+  <link rel="manifest" href="manifest.json">
+  <title>بوابة شؤون المعيدين</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --navy: #0D2D62;
+      --royal: #1E5AA8;
+      --gold: #C89B3C;
+      --gold-light: #FDF6E3;
+      --success: #15803D;
+      --danger: #B91C1C;
+      --bg: #F3F6FA;
+      --card: #FFFFFF;
+      --text: #111827;
+      --muted: #64748B;
+      --border: #E2E8F0;
+      --header-h: 58px;
+      --nav-h: 64px;
+    }
+
+    * { box-sizing: border-box; font-family: 'Cairo', sans-serif; -webkit-tap-highlight-color: transparent; }
+    html, body { margin: 0; padding: 0; height: 100%; background: var(--bg); color: var(--text); overflow: hidden; }
+
+    /* الهيدر العلوي */
+    .topbar {
+      position: fixed; top: 0; left: 0; right: 0; height: var(--header-h);
+      background: linear-gradient(135deg, var(--navy), var(--royal));
+      color: #FFF; display: flex; align-items: center; justify-content: space-between;
+      padding: 0 14px; border-bottom: 3px solid var(--gold); z-index: 100;
+      box-shadow: 0 2px 10px rgba(13,45,98,0.2);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand img { width: 36px; height: 36px; background: #FFF; border-radius: 9px; padding: 3px; border: 1.5px solid var(--gold); }
+    .brand-text h1 { margin: 0; font-size: 15px; font-weight: 800; line-height: 1.2; }
+    .brand-text span { font-size: 11px; color: #DBEAFE; }
+    .top-actions { display: flex; align-items: center; gap: 6px; }
+    .icon-btn {
+      background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.25);
+      color: #FFF; width: 38px; height: 38px; border-radius: 10px; font-size: 17px;
+      display: flex; align-items: center; justify-content: center; cursor: pointer;
+    }
+    .icon-btn:active { transform: scale(0.94); }
+
+    /* مساحة العرض الرئيسية */
+    .viewport {
+      position: fixed; top: var(--header-h); bottom: calc(var(--nav-h) + env(safe-area-inset-bottom));
+      left: 0; right: 0; background: var(--bg); overflow: hidden;
+    }
+    .frame-wrap { width: 100%; height: 100%; display: none; position: relative; }
+    .frame-wrap.active { display: block; }
+    iframe { width: 100%; height: 100%; border: none; background: var(--bg); }
+
+    /* شاشة التحميل وشاشة الإغلاق */
+    .state-screen {
+      height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 24px; text-align: center; overflow-y: auto;
+    }
+    .state-card {
+      background: #FFF; border: 1px solid var(--border); border-top: 4px solid var(--gold);
+      border-radius: 18px; padding: 28px 22px; max-width: 420px; width: 100%;
+      box-shadow: 0 8px 24px rgba(13,45,98,0.08);
+    }
+    .state-icon { font-size: 46px; margin-bottom: 10px; }
+    .state-card h2 { margin: 0 0 8px; font-size: 18px; color: var(--navy); }
+    .state-card p { margin: 0 0 18px; font-size: 14px; color: var(--muted); line-height: 1.7; }
+    .spinner {
+      width: 42px; height: 42px; border: 4px solid #DBEAFE; border-top-color: var(--navy);
+      border-radius: 50%; animation: spin 0.8s linear infinite; margin: 0 auto 14px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* شريط التبويبات السفلي */
+    .bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0;
+      height: calc(var(--nav-h) + env(safe-area-inset-bottom));
+      padding-bottom: env(safe-area-inset-bottom);
+      background: #FFF; border-top: 1px solid var(--border);
+      display: grid; grid-template-columns: 1fr 1fr; z-index: 100;
+      box-shadow: 0 -4px 14px rgba(13,45,98,0.06);
+    }
+    .nav-item {
+      border: none; background: transparent; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 3px; cursor: pointer;
+      color: var(--muted); font-weight: 700; font-size: 12.5px; position: relative;
+    }
+    .nav-item .nav-ico { font-size: 20px; line-height: 1; }
+    .nav-item.active { color: var(--navy); }
+    .nav-item.active::before {
+      content: ''; position: absolute; top: 0; width: 48%; height: 3px;
+      background: var(--gold); border-radius: 0 0 4px 4px;
+    }
+
+    /* الأزرار والحقول */
+    .btn {
+      width: 100%; min-height: 46px; padding: 10px 14px; border: none; border-radius: 11px;
+      font-size: 14px; font-weight: 800; color: #FFF; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-navy { background: linear-gradient(135deg, var(--navy), var(--royal)); }
+    .btn-success { background: linear-gradient(135deg, #15803D, #16A34A); }
+    .btn-gold { background: linear-gradient(135deg, #9A721E, var(--gold)); }
+    .btn-outline { background: #FFF; color: var(--navy); border: 1.5px solid var(--border); }
+    .btn-sm { min-height: 38px; padding: 6px 12px; font-size: 12.5px; width: auto; }
+
+    /* لوحة الأدمن (شاشة كاملة) */
+    .admin-overlay {
+      position: fixed; inset: 0; background: var(--bg); z-index: 500;
+      display: none; flex-direction: column; overflow: hidden;
+    }
+    .admin-overlay.open { display: flex; }
+    .admin-head {
+      background: var(--navy); color: #FFF; padding: 12px 14px;
+      display: flex; align-items: center; justify-content: space-between;
+      border-bottom: 3px solid var(--gold);
+    }
+    .admin-body { flex: 1; overflow-y: auto; padding: 14px; max-width: 820px; width: 100%; margin: 0 auto; }
+
+    .card {
+      background: #FFF; border: 1px solid var(--border); border-radius: 14px;
+      padding: 16px; margin-bottom: 14px; box-shadow: 0 2px 10px rgba(13,45,98,0.04);
+    }
+    .card h3 { margin: 0 0 12px; font-size: 15px; color: var(--navy); }
+    .form-group { margin-bottom: 12px; }
+    label { display: block; font-size: 13px; font-weight: 700; color: var(--navy); margin-bottom: 5px; }
+    input[type="text"], input[type="url"], input[type="password"], textarea, select {
+      width: 100%; padding: 10px 12px; border: 1.5px solid #CBD5E1; border-radius: 10px;
+      font-size: 15px; background: #FFF; color: var(--text);
+    }
+    textarea { min-height: 68px; resize: vertical; }
+
+    /* مفتاح الفتح والقفل (Switch) */
+    .switch-row {
+      display: flex; align-items: center; justify-content: space-between;
+      background: #F8FAFC; border: 1px solid var(--border); border-radius: 12px;
+      padding: 12px 14px; margin-bottom: 12px;
+    }
+    .switch-label strong { display: block; font-size: 14px; color: var(--navy); }
+    .switch-label span { font-size: 12px; color: var(--muted); }
+    .switch { position: relative; display: inline-block; width: 52px; height: 28px; flex-shrink: 0; }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider {
+      position: absolute; cursor: pointer; inset: 0; background: #CBD5E1;
+      transition: 0.25s; border-radius: 30px;
+    }
+    .slider::before {
+      content: ""; position: absolute; height: 22px; width: 22px; left: 3px; bottom: 3px;
+      background: #FFF; transition: 0.25s; border-radius: 50%;
+    }
+    input:checked + .slider { background: var(--success); }
+    input:checked + .slider::before { transform: translateX(24px); }
+
+    /* تبويبات الأدمن والتقارير */
+    .seg-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+    .seg-tabs.three { grid-template-columns: repeat(3, 1fr); }
+    .seg-btn {
+      padding: 10px; border: 1.5px solid var(--border); border-radius: 10px;
+      background: #FFF; font-weight: 700; font-size: 13px; color: var(--muted); cursor: pointer;
+    }
+    .seg-btn.active { background: var(--navy); color: #FFF; border-color: var(--navy); }
+
+    .kpi-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 14px; }
+    @media (min-width: 600px) { .kpi-grid { grid-template-columns: repeat(4, 1fr); } }
+    .kpi-box {
+      background: #FFF; border: 1px solid var(--border); border-right: 4px solid var(--royal);
+      border-radius: 12px; padding: 12px; text-align: center;
+    }
+    .kpi-val { font-size: 22px; font-weight: 800; color: var(--navy); }
+    .kpi-lbl { font-size: 12px; color: var(--muted); font-weight: 700; }
+
+    .actions-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .table-box { overflow-x: auto; max-height: 46vh; border: 1px solid var(--border); border-radius: 10px; background: #FFF; }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; min-width: 480px; }
+    thead th {
+      position: sticky; top: 0; background: #EAF0FA; color: var(--navy);
+      padding: 9px 6px; border-bottom: 2px solid #CBD5E1; text-align: center; z-index: 2;
+    }
+    td { padding: 8px 6px; border-bottom: 1px solid #E2E8F0; text-align: center; }
+
+    .alert {
+      padding: 10px 12px; border-radius: 10px; font-size: 13px; font-weight: 700;
+      margin-top: 10px; text-align: center; display: none;
+    }
+    .alert.show { display: block; }
+    .alert.ok { background: #DCFCE7; color: #166534; }
+    .alert.err { background: #FEE2E2; color: #991B1B; }
+    .hidden { display: none !important; }
+
+    @media print {
+      .topbar, .bottom-nav, .admin-head, .no-print { display: none !important; }
+      .admin-overlay { position: static; display: block !important; overflow: visible; }
+      .admin-body { max-width: 100%; padding: 0; overflow: visible; }
+      .table-box { max-height: none; overflow: visible; border: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- الهيدر الثابت -->
+  <header class="topbar">
+    <div class="brand">
+      <img src="https://hicit.sha.edu.eg/assets/img/logo.png" alt="شعار المعهد">
+      <div class="brand-text">
+        <h1>بوابة شؤون المعيدين</h1>
+        <span id="termBadge">جاري التحميل...</span>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button class="icon-btn" title="تحديث" onclick="loadPortalSettings(true)">🔄</button>
+      <button class="icon-btn" title="لوحة الإدارة" onclick="openAdmin()">⚙️</button>
+    </div>
+  </header>
+
+  <!-- منطقة عرض التبويبات -->
+  <main class="viewport">
+    <!-- شاشة التحميل الأولية -->
+    <div id="loadingState" class="state-screen">
+      <div class="state-card">
+        <div class="spinner"></div>
+        <h2>جاري تحميل البوابة...</h2>
+        <p>يرجى الانتظار لحظات للاتصال بالنظام.</p>
+      </div>
+    </div>
+
+    <!-- تبويب 1: تسجيل الرغبات -->
+    <div id="tab-reg" class="frame-wrap"></div>
+
+    <!-- تبويب 2: عرض الجدول -->
+    <div id="tab-sched" class="frame-wrap"></div>
+  </main>
+
+  <!-- شريط التنقل السفلي -->
+  <nav class="bottom-nav">
+    <button class="nav-item active" id="nav-reg" onclick="switchMainTab('reg')">
+      <span class="nav-ico">📚</span>
+      <span>تسجيل الرغبات</span>
+    </button>
+    <button class="nav-item" id="nav-sched" onclick="switchMainTab('sched')">
+      <span class="nav-ico">📅</span>
+      <span>عرض الجدول</span>
+    </button>
+  </nav>
+
+  <!-- ==================== لوحة تحكم الأدمن ==================== -->
+  <div id="adminOverlay" class="admin-overlay">
+    <div class="admin-head">
+      <strong style="font-size:15px;">⚙️ لوحة تحكم الأدمن والتقارير</strong>
+      <button class="btn btn-outline btn-sm" onclick="closeAdmin()">إغلاق ✕</button>
+    </div>
+
+    <div class="admin-body">
+      <!-- شاشة دخول الأدمن -->
+      <div id="adminLoginCard" class="card" style="max-width:400px; margin:24px auto;">
+        <h3>🔐 دخول الإدارة</h3>
+        <div class="form-group">
+          <label>الرقم السري (PIN)</label>
+          <input type="password" id="adminPinInput" inputmode="numeric" placeholder="أدخل الرقم السري" onkeypress="if(event.key==='Enter') adminLogin()">
+        </div>
+        <button class="btn btn-navy" id="adminLoginBtn" onclick="adminLogin()">دخول للوحة التحكم</button>
+        <div id="adminLoginAlert" class="alert"></div>
+      </div>
+
+      <!-- محتوى لوحة الأدمن بعد الدخول -->
+      <div id="adminPanel" class="hidden">
+        <div class="seg-tabs no-print">
+          <button class="seg-btn active" id="admTabBtn-ctrl" onclick="switchAdminTab('ctrl')">🎛️ التحكم واللينكات</button>
+          <button class="seg-btn" id="admTabBtn-rep" onclick="switchAdminTab('rep')">📊 التقارير السريعة</button>
+        </div>
+
+        <!-- 1. قسم التحكم واللينكات -->
+        <div id="admTab-ctrl">
+          <div class="card">
+            <h3>📚 إعدادات تسجيل الرغبات</h3>
+            <div class="switch-row">
+              <div class="switch-label">
+                <strong>فتح تسجيل الرغبات والتفرغ</strong>
+                <span>عند الإغلاق يُمنع التسجيل وتظهر الرسالة أدناه</span>
+              </div>
+              <label class="switch"><input type="checkbox" id="setRegOpen"><span class="slider"></span></label>
+            </div>
+            <div class="form-group">
+              <label>رسالة الغلق (تظهر للمعيدين عند الإغلاق)</label>
+              <textarea id="setRegMsg"></textarea>
+            </div>
+            <div class="form-group">
+              <label>لينك نشر برنامج تسجيل الرغبات</label>
+              <input type="url" id="setRegUrl" dir="ltr" placeholder="https://script.google.com/macros/s/.../exec">
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>📅 إعدادات عرض الجدول</h3>
+            <div class="switch-row">
+              <div class="switch-label">
+                <strong>إتاحة عرض الجداول للمعيدين</strong>
+                <span>فعّله بعد اعتماد الجداول ونشر برنامج الجدول</span>
+              </div>
+              <label class="switch"><input type="checkbox" id="setSchedOpen"><span class="slider"></span></label>
+            </div>
+            <div class="form-group">
+              <label>رسالة عدم الاعتماد (تظهر عند الإغلاق)</label>
+              <textarea id="setSchedMsg"></textarea>
+            </div>
+            <div class="form-group">
+              <label>لينك نشر برنامج الجداول</label>
+              <input type="url" id="setSchedUrl" dir="ltr" placeholder="https://script.google.com/macros/s/.../exec">
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>🎓 إعدادات الترم والأمان</h3>
+            <div class="form-group">
+              <label>شيت المواد النشط حالياً</label>
+              <select id="setActiveTerm">
+                <option value="مواد ترم تاني">مواد ترم تاني</option>
+                <option value="المواد ترم اول">المواد ترم اول</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>تغيير الرقم السري للأدمن (اتركه فارغاً للإبقاء على الحالي)</label>
+              <input type="password" id="setNewPin" inputmode="numeric" placeholder="رقم سري جديد (4 أرقام على الأقل)">
+            </div>
+            <button class="btn btn-success" id="saveSettingsBtn" onclick="saveAdminSettings()">💾 حفظ التعديلات وتطبيقها فوراً</button>
+            <div id="adminSaveAlert" class="alert"></div>
+          </div>
+        </div>
+
+        <!-- 2. قسم التقارير السريعة -->
+        <div id="admTab-rep" class="hidden">
+          <div class="kpi-grid">
+            <div class="kpi-box"><div class="kpi-val" id="kpiTAs">-</div><div class="kpi-lbl">إجمالي المعيدين</div></div>
+            <div class="kpi-box"><div class="kpi-val" id="kpiChoices">-</div><div class="kpi-lbl">إجمالي الرغبات</div></div>
+            <div class="kpi-box"><div class="kpi-val" id="kpiTaf">-</div><div class="kpi-lbl">مسجلي التفرغ</div></div>
+            <div class="kpi-box"><div class="kpi-val" id="kpiLeaves">-</div><div class="kpi-lbl">طلبات الإجازات</div></div>
+          </div>
+
+          <div class="actions-row no-print">
+            <button class="btn btn-navy btn-sm" onclick="loadAdminReports()">🔄 تحديث</button>
+            <button class="btn btn-success btn-sm" onclick="exportCurrentCsv()">📥 تصدير Excel</button>
+            <button class="btn btn-gold btn-sm" onclick="window.print()">🖨️ طباعة / PDF</button>
+            <a id="openSheetLink" href="#" target="_blank" class="btn btn-outline btn-sm" style="text-decoration:none;">📄 فتح جوجل شيت</a>
+          </div>
+
+          <div class="seg-tabs three no-print">
+            <button class="seg-btn active" id="repSub-ta" onclick="switchReportSub('ta')">المعيدين</button>
+            <button class="seg-btn" id="repSub-sub" onclick="switchReportSub('sub')">المواد</button>
+            <button class="seg-btn" id="repSub-lv" onclick="switchReportSub('lv')">الإجازات</button>
+          </div>
+
+          <div class="form-group no-print">
+            <input type="text" id="reportSearch" placeholder="🔍 ابحث بالاسم أو الرقم الوظيفي أو المادة..." oninput="renderActiveReport()">
+          </div>
+
+          <div id="reportTableBox" class="table-box">
+            <p style="text-align:center; padding:24px; color:var(--muted);">جاري تحميل البيانات...</p>
+          </div>
+        </div>
+
+        <p style="text-align:center; font-size:12px; color:var(--muted); margin-top:16px;" class="no-print">Developed by <strong>OMRAN-TECH</strong></p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // الرابط الثابت لغرفة التحكم في Google Apps Script
+    const API_URL = "https://script.google.com/macros/s/AKfycbxc_-HaYLo4x09wnkgL1D1dDBkmlZmsPnNbuahnrAhYXbIWakzetAARxZGaut0zkFB2lQ/exec";
+
+    let portalSettings = null;
+    let activeMainTab = 'reg';
+    let adminPin = '';
+    let adminReportData = null;
+    let activeReportSub = 'ta';
+
+    // تسجيل Service Worker لتفعيل PWA والـ APK
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('sw.js').catch(() => {});
+    }
+
+    window.onload = () => loadPortalSettings(false);
+
+    async function loadPortalSettings(forceReload) {
+      document.getElementById('loadingState').classList.remove('hidden');
+      try {
+        const res = await fetch(`${API_URL}?action=publicSettings&t=${Date.now()}`);
+        const data = await res.json();
+        if (!data.success) throw new Error(data.error || 'تعذر الاتصال بالخادم');
+        portalSettings = data.settings;
+        document.getElementById('termBadge').textContent = portalSettings.active_term_sheet || 'النظام الإلكتروني';
+        renderPortalTabs(forceReload);
+        document.getElementById('loadingState').classList.add('hidden');
+        switchMainTab(activeMainTab);
+      } catch (err) {
+        document.getElementById('loadingState').innerHTML = `
+          <div class="state-card">
+            <div class="state-icon">📡</div>
+            <h2>تعذر الاتصال بالإنترنت</h2>
+            <p>تأكد من اتصالك بالإنترنت ثم اضغط على إعادة المحاولة.</p>
+            <button class="btn btn-navy" onclick="location.reload()">🔄 إعادة المحاولة</button>
+          </div>`;
+      }
+    }
+
+    function renderPortalTabs(forceReload) {
+      const regWrap = document.getElementById('tab-reg');
+      const schedWrap = document.getElementById('tab-sched');
+
+      if (portalSettings.reg_open && portalSettings.reg_url) {
+        if (forceReload || !regWrap.querySelector('iframe') || regWrap.dataset.url !== portalSettings.reg_url) {
+          regWrap.dataset.url = portalSettings.reg_url;
+          regWrap.innerHTML = `<iframe src="${portalSettings.reg_url}" allow="clipboard-write"></iframe>`;
+        }
+      } else {
+        regWrap.dataset.url = '';
+        regWrap.innerHTML = buildClosedCard('🔒', 'تسجيل الرغبات مغلق حالياً', portalSettings.reg_closed_msg);
+      }
+
+      if (portalSettings.sched_open && portalSettings.sched_url) {
+        if (forceReload || !schedWrap.querySelector('iframe') || schedWrap.dataset.url !== portalSettings.sched_url) {
+          schedWrap.dataset.url = portalSettings.sched_url;
+          schedWrap.innerHTML = `<iframe src="${portalSettings.sched_url}" allow="clipboard-write"></iframe>`;
+        }
+      } else {
+        schedWrap.dataset.url = '';
+        schedWrap.innerHTML = buildClosedCard('⏳', 'الجداول غير متاحة حالياً', portalSettings.sched_closed_msg);
+      }
+    }
+
+    function buildClosedCard(icon, title, msg) {
+      return `
+        <div class="state-screen">
+          <div class="state-card">
+            <div class="state-icon">${icon}</div>
+            <h2>${title}</h2>
+            <p>${msg || ''}</p>
+            <button class="btn btn-outline" onclick="loadPortalSettings(true)">🔄 تحديث الحالة</button>
+          </div>
+        </div>`;
+    }
+
+    function switchMainTab(tab) {
+      activeMainTab = tab;
+      document.getElementById('tab-reg').classList.toggle('active', tab === 'reg');
+      document.getElementById('tab-sched').classList.toggle('active', tab === 'sched');
+      document.getElementById('nav-reg').classList.toggle('active', tab === 'reg');
+      document.getElementById('nav-sched').classList.toggle('active', tab === 'sched');
+    }
+
+    // ─── لوحة الأدمن ───
+    function openAdmin() {
+      document.getElementById('adminOverlay').classList.add('open');
+      if (!adminPin) document.getElementById('adminPinInput').focus();
+    }
+    function closeAdmin() {
+      document.getElementById('adminOverlay').classList.remove('open');
+    }
+
+    async function postAdmin(payload) {
+      // نستخدم text/plain لتجنب مشكلة CORS Preflight مع Google Apps Script
+      const res = await fetch(API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      });
+      return await res.json();
+    }
+
+    function showAdmAlert(id, msg, type) {
+      const el = document.getElementById(id);
+      el.textContent = msg; el.className = 'alert show ' + type;
+    }
+
+    async function adminLogin() {
+      const pin = document.getElementById('adminPinInput').value.trim();
+      if (!pin) return showAdmAlert('adminLoginAlert', 'يرجى إدخال الرقم السري', 'err');
+
+      const btn = document.getElementById('adminLoginBtn');
+      btn.disabled = true; btn.textContent = '⏳ جاري التحقق...';
+      try {
+        const res = await postAdmin({ action: 'adminLogin', pin });
+        btn.disabled = false; btn.textContent = 'دخول للوحة التحكم';
+        if (!res.success) return showAdmAlert('adminLoginAlert', '⚠️ ' + res.error, 'err');
+
+        adminPin = pin;
+        portalSettings = res.settings;
+        fillAdminForm(res.settings);
+        if (res.sheetUrl) document.getElementById('openSheetLink').href = res.sheetUrl;
+
+        document.getElementById('adminLoginCard').classList.add('hidden');
+        document.getElementById('adminPanel').classList.remove('hidden');
+      } catch (e) {
+        btn.disabled = false; btn.textContent = 'دخول للوحة التحكم';
+        showAdmAlert('adminLoginAlert', '⚠️ تعذر الاتصال بالخادم', 'err');
+      }
+    }
+
+    function fillAdminForm(s) {
+      document.getElementById('setRegOpen').checked = !!s.reg_open;
+      document.getElementById('setRegMsg').value = s.reg_closed_msg || '';
+      document.getElementById('setRegUrl').value = s.reg_url || '';
+      document.getElementById('setSchedOpen').checked = !!s.sched_open;
+      document.getElementById('setSchedMsg').value = s.sched_closed_msg || '';
+      document.getElementById('setSchedUrl').value = s.sched_url || '';
+      document.getElementById('setActiveTerm').value = s.active_term_sheet || 'مواد ترم تاني';
+      document.getElementById('setNewPin').value = '';
+    }
+
+    async function saveAdminSettings() {
+      const btn = document.getElementById('saveSettingsBtn');
+      btn.disabled = true; btn.textContent = '⏳ جاري الحفظ...';
+      const newPin = document.getElementById('setNewPin').value.trim();
+
+      const settings = {
+        reg_open: document.getElementById('setRegOpen').checked ? 'true' : 'false',
+        reg_closed_msg: document.getElementById('setRegMsg').value.trim(),
+        reg_url: document.getElementById('setRegUrl').value.trim(),
+        sched_open: document.getElementById('setSchedOpen').checked ? 'true' : 'false',
+        sched_closed_msg: document.getElementById('setSchedMsg').value.trim(),
+        sched_url: document.getElementById('setSchedUrl').value.trim(),
+        active_term_sheet: document.getElementById('setActiveTerm').value
+      };
+
+      try {
+        const res = await postAdmin({ action: 'saveSettings', pin: adminPin, settings, newPin });
+        btn.disabled = false; btn.textContent = '💾 حفظ التعديلات وتطبيقها فوراً';
+        if (!res.success) return showAdmAlert('adminSaveAlert', '⚠️ ' + res.error, 'err');
+
+        if (newPin.length >= 4) adminPin = newPin;
+        portalSettings = res.settings;
+        document.getElementById('termBadge').textContent = portalSettings.active_term_sheet;
+        renderPortalTabs(true);
+        showAdmAlert('adminSaveAlert', '✅ تم حفظ الإعدادات وتحديث البوابة فوراً!', 'ok');
+      } catch (e) {
+        btn.disabled = false; btn.textContent = '💾 حفظ التعديلات وتطبيقها فوراً';
+        showAdmAlert('adminSaveAlert', '⚠️ حدث خطأ أثناء الحفظ', 'err');
+      }
+    }
+
+    function switchAdminTab(tab) {
+      document.getElementById('admTab-ctrl').classList.toggle('hidden', tab !== 'ctrl');
+      document.getElementById('admTab-rep').classList.toggle('hidden', tab !== 'rep');
+      document.getElementById('admTabBtn-ctrl').classList.toggle('active', tab === 'ctrl');
+      document.getElementById('admTabBtn-rep').classList.toggle('active', tab === 'rep');
+      if (tab === 'rep' && !adminReportData) loadAdminReports();
+    }
+
+    // ─── التقارير السريعة ───
+    async function loadAdminReports() {
+      document.getElementById('reportTableBox').innerHTML = '<p style="text-align:center; padding:24px;">⏳ جاري سحب أحدث البيانات من جوجل شيت...</p>';
+      try {
+        const res = await postAdmin({ action: 'getReports', pin: adminPin });
+        if (!res.success) throw new Error(res.error);
+        adminReportData = res.report;
+        document.getElementById('kpiTAs').textContent = adminReportData.kpis.totalTAs;
+        document.getElementById('kpiChoices').textContent = adminReportData.kpis.totalChoices;
+        document.getElementById('kpiTaf').textContent = adminReportData.kpis.totalTafarogh;
+        document.getElementById('kpiLeaves').textContent = adminReportData.kpis.totalLeaves;
+        renderActiveReport();
+      } catch (e) {
+        document.getElementById('reportTableBox').innerHTML = '<p style="text-align:center; padding:24px; color:#B91C1C;">⚠️ تعذر تحميل التقارير</p>';
+      }
+    }
+
+    function switchReportSub(sub) {
+      activeReportSub = sub;
+      ['ta', 'sub', 'lv'].forEach(k => document.getElementById('repSub-' + k).classList.toggle('active', k === sub));
+      renderActiveReport();
+    }
+
+    function renderActiveReport() {
+      if (!adminReportData) return;
+      const q = document.getElementById('reportSearch').value.trim().toLowerCase();
+      const box = document.getElementById('reportTableBox');
+
+      if (activeReportSub === 'ta') {
+        const rows = adminReportData.taList.filter(r =>
+          `${r.name} ${r.id} ${r.choices.join(' ')} ${r.dayOff}`.toLowerCase().includes(q)
+        );
+        box.innerHTML = `<table>
+          <thead><tr><th>المعيد</th><th>الرقم</th><th>رغبة 1</th><th>رغبة 2</th><th>رغبة 3</th><th>التفرغ</th></tr></thead>
+          <tbody>${rows.map(r => `<tr>
+            <td><strong>${r.name}</strong></td><td>${r.id}</td>
+            <td>${r.choices[0] || '-'}</td><td>${r.choices[1] || '-'}</td><td>${r.choices[2] || '-'}</td>
+            <td>${r.dayOff}</td>
+          </tr>`).join('') || '<tr><td colspan="6">لا توجد نتائج</td></tr>'}</tbody></table>`;
+      } else if (activeReportSub === 'sub') {
+        const rows = adminReportData.subjectsList.filter(r =>
+          `${r.subject} ${r.year} ${r.section}`.toLowerCase().includes(q)
+        );
+        box.innerHTML = `<table>
+          <thead><tr><th>المادة</th><th>الفرقة</th><th>الشعبة</th><th>الإجمالي</th><th>رغبة 1</th><th>رغبة 2</th></tr></thead>
+          <tbody>${rows.map(r => `<tr>
+            <td><strong>${r.subject}</strong></td><td>${r.year}</td><td>${r.section}</td>
+            <td><strong>${r.total}</strong></td><td>${r.r1}</td><td>${r.r2}</td>
+          </tr>`).join('') || '<tr><td colspan="6">لا توجد نتائج</td></tr>'}</tbody></table>`;
+      } else {
+        const rows = adminReportData.leaves.filter(r =>
+          `${r.name} ${r.type}`.toLowerCase().includes(q)
+        );
+        box.innerHTML = `<table>
+          <thead><tr><th>المعيد</th><th>النوع</th><th>من</th><th>إلى</th><th>رئيس القسم</th><th>العميد</th></tr></thead>
+          <tbody>${rows.map(r => `<tr>
+            <td><strong>${r.name}</strong></td><td>${r.type}</td><td>${r.from}</td><td>${r.to}</td><td>${r.hof}</td><td>${r.dean}</td>
+          </tr>`).join('') || '<tr><td colspan="6">لا توجد إجازات مسجلة</td></tr>'}</tbody></table>`;
+      }
+    }
+
+    function exportCurrentCsv() {
+      if (!adminReportData) return;
+      let headers = [], rows = [], fileName = 'تقرير.csv';
+      if (activeReportSub === 'ta') {
+        headers = ['الاسم', 'الرقم الوظيفي', 'البريد', 'رغبة 1', 'رغبة 2', 'رغبة 3', 'رغبة 4', 'رغبة 5', 'يوم التفرغ', 'شغل السبت', 'الاستثناء'];
+        rows = adminReportData.taList.map(r => [r.name, r.id, r.email, ...r.choices, r.dayOff, r.workSat, r.exc]);
+        fileName = 'تقرير_المعيدين.csv';
+      } else if (activeReportSub === 'sub') {
+        headers = ['المادة', 'الفرقة', 'الشعبة', 'الإجمالي', 'رغبة 1', 'رغبة 2'];
+        rows = adminReportData.subjectsList.map(r => [r.subject, r.year, r.section, r.total, r.r1, r.r2]);
+        fileName = 'تقرير_المواد.csv';
+      } else {
+        headers = ['المعيد', 'النوع', 'من', 'إلى', 'رئيس القسم', 'العميد'];
+        rows = adminReportData.leaves.map(r => [r.name, r.type, r.from, r.to, r.hof, r.dean]);
+        fileName = 'تقرير_الإجازات.csv';
+      }
+
+      const csv = '\uFEFF' + [headers, ...rows].map(r => r.map(v => `"${String(v || '').replace(/"/g, '""')}"`).join(',')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = fileName;
+      a.click();
+    }
+  </script>
+</body>
+</html>
