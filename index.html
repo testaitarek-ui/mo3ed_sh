@@ -264,7 +264,7 @@
         <h3>🔐 دخول الإدارة</h3>
         <div class="form-group">
           <label>الرقم السري (PIN)</label>
-          <input type="password" id="adminPinInput" inputmode="numeric" placeholder="أدخل الرقم السري" onkeypress="if(event.key==='Enter') adminLogin()">
+         <input type="password" id="adminPinInput" placeholder="أدخل كلمة سر الإدارة" onkeypress="if(event.key==='Enter') adminLogin()">
         </div>
         <button class="btn btn-navy" id="adminLoginBtn" onclick="adminLogin()">دخول للوحة التحكم</button>
         <div id="adminLoginAlert" class="alert"></div>
@@ -328,7 +328,7 @@
             </div>
             <div class="form-group">
               <label>تغيير الرقم السري للأدمن (اتركه فارغاً للإبقاء على الحالي)</label>
-              <input type="password" id="setNewPin" inputmode="numeric" placeholder="رقم سري جديد (4 أرقام على الأقل)">
+             <input type="password" id="setNewPin" placeholder="كلمة سر جديدة (يفضل 8 خانات حروف وأرقام)">
             </div>
             <button class="btn btn-success" id="saveSettingsBtn" onclick="saveAdminSettings()">💾 حفظ التعديلات وتطبيقها فوراً</button>
             <div id="adminSaveAlert" class="alert"></div>
